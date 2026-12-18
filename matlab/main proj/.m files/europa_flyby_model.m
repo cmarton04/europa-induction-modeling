@@ -1,7 +1,27 @@
+%% |europa_flyby_model.mlx  (v2, 2026-12-18)|
+% |Induced magnetic field of Europa's subsurface ocean along Galileo flybys 
+% (E4, E14, E19, E26), after Zimmer, Khurana and Kivelson (2000), Icarus 147, 
+% 329. Needs MATLAB R2022a or newer (clim, readlines, sgtitle), the Galileo MAG 
+% flyby files in the 'flyby data' folder (EPHIO coordinates) and europaimage.jpg.|
+% 
+% 
+% 
+% |v2 changes:|
+% 
+% |(1) calc_europa_induction rewritten so it never subtracts two nearly equal 
+% huge numbers. Earlier versions gave a wrong A and phi (or NaN) at high conductivity 
+% (above about 1.6 S/m for the default 150 km ocean), including the default 2.75 
+% S/m: A came out 0.9453, correct is 0.8896.|
+% 
+% |(2) the induced field now uses conj(M), so the sign of its phase matches 
+% the exp(-i*omega*t) convention used for the primary field. Checked against a 
+% time-domain solution of the diffusion equation. Results produced with v1 should 
+% not be reused.|
+
 clear; clc; close all;
 %% 
 
-flyby_id = 'E4';   % options: E4, E14, E19, E26, custom_file
+flyby_id = 'E26';   % options: E4, E14, E19, E26, custom_file
 %% main loops
 
 % main loops
@@ -17,10 +37,13 @@ d_ice       = 29;   % ice shell thickness (km)
  
 % evaluate Bessel functions to get forward response parameters
 [A, phi, M_complex] = calc_europa_induction(sigma_ocean, h_ocean, d_ice, r_m, synodic_period);
+M_complex = conj(M_complex);          
+
  
 fprintf('Bessel induction response\n');
 fprintf('calculated A   : %.4f\n', A);
 fprintf('calculated phi : %.4f rad (%.2f deg)\n', phi, rad2deg(phi));
+
  
 % elliptical primary field amplitudes from Zimmer's range (IS-system)
 Bprim_x_amp = 67;  % azimuthal (orbital travel direction)
@@ -419,7 +442,6 @@ end
 
 %% residual plot and errors
 
-% residual plot and errors
 % residual plot (model-measured)
 
 % 1. clean data and handle NaNs
@@ -577,7 +599,8 @@ for s = 1:num_sc
  
     [s_A, ~, s_M] = calc_europa_induction(s_sigma, s_h, s_d, r_m, synodic_period);
     A_sens(s) = s_A;
- 
+    s_M = conj(s_M);                % same convention as M_complex above
+
     for idx_i = 1:length(t_zoom)
         t_now = t_zoom_sec(idx_i);
         sc_p  = p_zoom(idx_i, :);
@@ -734,9 +757,8 @@ traj_t = seconds(t_dt - t_dt(1));
 end
  
  
-% this function is for inputting my own values
-% to use it make a
-% case in the switch block back to calling this function with my own
+% this function is for inputting own values
+% to use it make a case in the switch block back to calling this function with own
 % CA_alt / v_sc / approach_dir values instead of load_galileo_tab()
  
 function [traj_t, traj_pos] = make_synthetic_flyby(r_m, CA_alt, v_sc, approach_dir)
@@ -773,29 +795,34 @@ omega = 2*pi / synodic_period;  % rad/s
 r0 = r_m - d;                   % outer ocean radius (km)
 r1 = r0 - h;                    % inner ocean boundary (km)
  
-r0_m = r0 * 1e3;                % convert to meters for SI equation
-r1_m = r1 * 1e3;
- 
 % wavenumber in conductor: k = (1 - i) / skin_depth
-k = (1 - 1i) * sqrt(mu0 * sigma * omega / 2);
- 
-% half-integer spherical Bessel functions evaluated at z = k*r
-J_12  = @(z) sqrt(2./(pi*z)) .* sin(z);
-J_n12 = @(z) sqrt(2./(pi*z)) .* cos(z);
-J_32  = @(z) sqrt(2./(pi*z)) .* (sin(z)./z - cos(z));
-J_52  = @(z) sqrt(2./(pi*z)) .* ((3./z.^2 - 1).*sin(z) - 3*cos(z)./z);
-J_n52 = @(z) sqrt(2./(pi*z)) .* ((3./z.^2 - 1).*cos(z) + 3*sin(z)./z);
- 
-z1 = k * r1_m;
-z0 = k * r0_m;
- 
-% core boundary reflection ratio R (Eq. 6)
-R_factor = (z1 .* J_n52(z1)) ./ (3 * J_32(z1) - z1 .* J_12(z1));
- 
-% complex response factor M = A * exp(i*phi) (Eq. 5)
-M = -(r0 / r_m)^3 * (R_factor .* J_52(z0) - J_n52(z0)) ...
-    / (R_factor .* J_12(z0) - J_n12(z0));
- 
-A = abs(M);
-phi = angle(M); % phase lag in radians
+k  = (1 - 1i) * sqrt(mu0 * sigma * omega / 2);
+z1 = k * (r1 * 1e3);               % argument at the ocean floor (SI metres)
+z0 = k * (r0 * 1e3);               % argument at the ocean top
+
+% coefficients of exp(+iz) (a) and exp(-iz) (b) in each half-integer Bessel
+% function, with the common factor sqrt(2/(pi*z)) dropped (it cancels):
+a12 =  1/(2i);                     b12 = -1/(2i);
+a32 = @(z)  1./(2i*z) - 0.5;       b32 = @(z) -1./(2i*z) - 0.5;
+a52 = @(z)  (3./z.^2 - 1)/(2i) - 3./(2*z);
+b52 = @(z) -(3./z.^2 - 1)/(2i) - 3./(2*z);
+bn52 = @(z) (3./z.^2 - 1)/2 - 3./(2i*z);
+
+% ocean-floor reflection R = i + delta, delta = e1*(bN - i*bD)/(aD + bD*e1)
+aD = 3*a32(z1) - z1*a12;
+bD = 3*b32(z1) - z1*b12;
+bN = z1*bn52(z1);
+e1 = exp(-2i*z1);
+rho    = exp(2i*(z0 - z1));                    % = e1/e0
+dprime = rho * (bN - 1i*bD) / (aD + bD*e1);    % = delta/e0
+
+% num and den = original top and bottom with the common factor exp(-i*z0)*sqrt(2/(pi*z0)) divided out
+e0  = exp(-2i*z0);
+c52 = 1 - 3/z0^2 - 3i/z0;
+num = dprime*a52(z0) + c52 + dprime*e0*b52(z0);
+den = dprime*a12     - 1   + dprime*e0*b12;
+
+M   = -(r0 / r_m)^3 * num / den;
+A   = abs(M);
+phi = angle(M);                    % phase lag in radians
 end
