@@ -28,38 +28,66 @@ response of a perfect conductor, scaled down by an amplitude factor and delayed 
 
 The model is flown along the real trajectories of the Galileo E4, E14, E19, and E26 flybys
 and compared with the measured magnetometer data (residuals = model − measured). A
-parameter-sensitivity test checks how the predicted field changes under three extreme
-interior scenarios: weak induction, thick ice with a deep ocean, and a minimal ocean shell.
+parameter-sensitivity test checks how the predicted Bx and By change under three extreme
+interior scenarios, given as (conductivity S/m, ocean km, ice km): weak induction
+(0.001, 150, 29), thick ice with a deep ocean (2.75, 1000, 300), and a minimal ocean shell
+(2.75, 15, 29). Legend: `parameter_testing_legend.png`.
 
 ---
 
-# Key Results
+# Key Results (v2)
 
-- **The model reproduces Europa's induction signature in real Galileo data.** The
-  predicted field components follow the measured trends along the flybys, including the
-  structure near closest approach. To line the model up with the data, its clock is
-  phase-aligned to Jupiter's rotational phase at the time of each flyby.
+- **Numerical validation.** The induction response (amplitude A, phase lag φ) was checked
+  against 60-digit arithmetic and an independent time-domain solution of the diffusion
+  equation. For the default ocean (2.75 S/m, 150 km ocean, 29 km ice), A = 0.8896 and
+  φ = 0.060 rad.
 
-- **The data favor strong induction over weak induction.** In the parameter-sensitivity
-  test, the weak-induction scenario misses the closest-approach structure in the field,
-  while the stronger-response scenarios capture it.
+- **E4: the induced field matches Bx and By near closest approach.** Inside 3 Europa
+  radii (~25 min), adding the modeled induced field reduces the RMS misfit of Bx and By
+  from 22.4 nT (primary field only) to 12.1 nT. The ocean parameters are not fitted to
+  these points. This is consistent with an induction response, but plasma effects can
+  also produce Bx/By signals, so it does not by itself prove an ocean.
 
-- **The results are consistent with a conducting subsurface ocean.** This agrees with
-  Zimmer et al. (2000), who found that matching the Galileo data requires a salty,
-  conductive layer close to the surface. The amplitude and phase lag together act as a
-  probe of ocean depth and salinity.
+- **E4: Bz and |B| are not improved.** The model holds Bz fixed at -410 nT, and the
+  measured Bz is already off by about -20 nT (inbound) and +10 nT (outbound) far from
+  Europa. As a result, the |B| score (E4, MAPE, 120 sampled frames) is 2.59 % with no
+  ocean and 2.94 % with the ocean model; it mostly measures the fixed Bz, not the ocean.
+  Zimmer et al. (2000) report the same pattern for E4.
 
-- **The model diverges most in B_z.** B_x and B_y are dominated by the induction signal
-  and match more cleanly. B_z is more sensitive to physics this model does not include:
-  interaction with the ambient plasma (Alfvén-wing currents and local plasma
-  perturbations), uncertainty in the fitted Jovian background field, and small-scale,
-  short-timescale fluctuations too abrupt to come from a smooth internal field.
+- **All four flybys (v2, |B| scores).** Same default ocean, 120 sampled frames per flyby:
+
+  | Flyby | MAPE | NRMSE | RMSE |
+  |-------|------|-------|------|
+  | E4  | 2.94 % | 25.08 % | 15.63 nT |
+  | E14 | 3.51 % | 31.00 % | 17.27 nT |
+  | E19 | 6.61 % | 86.51 % | 31.48 nT |
+  | E26 | 6.66 % | 30.30 % | 34.42 nT |
+
+  These scores mostly reflect Bz, which the model holds fixed at -410 nT while the measured
+  Bz differs from it by roughly 10-70 nT on every flyby, so they are not a measure of the
+  induction model itself. E19's NRMSE is large mainly because the measured |B| varies by only
+  about 36 nT during that flyby.
+
+- **Bx and By (visual comparison, not fitted).** E14: the model reproduces the perturbation
+  near closest approach in sign, timing and most of the amplitude. E26: sign and timing are
+  reproduced, but the post-closest-approach Bx peak is strongly underestimated. E19: the model
+  captures only a small fraction of the measured perturbation;
+  Zimmer et al. (2000) found that E19 (like E11, E12, E15 and E17) agrees poorly with
+  induced-dipole models, probably because of plasma currents, and analyzed only E4 and E14.
+
+- **Parameter sensitivity.** The response amplitude is A = 0.01 (weak induction), 0.49
+  (thick ice, deep ocean) and 0.91 (15 km ocean), versus 0.89 for the default. The model
+  is nearly insensitive to ocean thickness (15 vs 150 km). Relative-error plots are not
+  meaningful where the measured component is near zero (e.g. E14 Bx); use the residual plots.
 
 ## Limitations and Next Steps
 
-This is a first-principles analytical induction model, not a full plasma simulation.
-Planned extensions include the ~85-hour periodic component in B_z and coupling the
-induction model to an MHD simulation to capture plasma contributions.
+Single-frequency analytical model, no plasma currents, Bz of the primary field is
+fixed rather than fitted, the 120-frame score includes far-field points used to fit
+the primary field. E19 is poorly explained by induction alone in this model; Zimmer et al. (2000)
+attribute such flybys probably to plasma currents (the spacecraft was about 1 Europa radius or more
+off the equatorial plane), which this model does not include.
+Results from v1 (before the v2 fixes) should not be reused.
 
 ---
 
