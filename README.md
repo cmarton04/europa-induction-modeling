@@ -122,7 +122,6 @@ europa-induction-modeling/
 │   │   │   │     <flyby>_parameter_test.png      ← Model under 3 extreme parameter sets, measured in grey
 │   │   │   │     <flyby>_parameter_error.png     ← Error under the 3 extreme parameter sets
 │   │   │   └── parameter_testing_legend.png      ← The three extreme scenarios (legend)
-│   │   ├── old figures/                          ← Figures from earlier stages before final output
 │   │   ├── secondary field figures/              ← Europa's secondary (induced) field
 │   │   │   ├── bsec_heatmaps.mp4                 ← Equatorial-plane heatmaps over time
 │   │   │   ├── bsec_heatmaps_fieldlines.mp4      ← Same, with field lines
