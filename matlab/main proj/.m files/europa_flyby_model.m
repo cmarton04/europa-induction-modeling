@@ -1,7 +1,7 @@
 %% |europa_flyby_model.mlx  (v2, 2026-12-18)|
 % |Induced magnetic field of Europa's subsurface ocean along Galileo flybys 
 % (E4, E14, E19, E26), after Zimmer, Khurana and Kivelson (2000), Icarus 147, 
-% 329. Needs MATLAB R2022a or newer (clim, readlines, sgtitle), the Galileo MAG 
+% 329. Needs MATLAB R2026a or newer (clim, readlines, sgtitle), the Galileo MAG 
 % flyby files in the 'flyby data' folder (EPHIO coordinates) and europaimage.jpg.|
 % 
 % 
